@@ -1102,8 +1102,13 @@ class MetricSelectorGUI:
         main_frame = tk.Frame(self.root)
         main_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
-        canvas = tk.Canvas(main_frame, bg="#ffffff")
-        scrollbar = ttk.Scrollbar(main_frame, orient="vertical", command=canvas.yview)
+        scrollbar_y = ttk.Scrollbar(main_frame, orient="vertical")
+        scrollbar_x = ttk.Scrollbar(main_frame, orient="horizontal")
+        canvas = tk.Canvas(main_frame, bg="#ffffff",
+                           yscrollcommand=scrollbar_y.set,
+                           xscrollcommand=scrollbar_x.set)
+        scrollbar_y.config(command=canvas.yview)
+        scrollbar_x.config(command=canvas.xview)
         scrollable_frame = tk.Frame(canvas, bg="#ffffff")
 
         scrollable_frame.bind(
@@ -1111,29 +1116,33 @@ class MetricSelectorGUI:
             lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
 
-        canvas_window = canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-
-        # Stretch scrollable_frame to fill canvas width
-        canvas.bind("<Configure>",
-                    lambda e: canvas.itemconfig(canvas_window, width=e.width))
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
 
         # Linux scroll: Button-4 = wheel up, Button-5 = wheel down
-        # Use Enter/Leave to activate bind_all only while mouse is over the canvas area
-        def _on_scroll(event):
+        # Shift+wheel = horizontal scroll
+        def _on_scroll_y(event):
             canvas.yview_scroll(-1 if event.num == 4 else 1, "units")
 
+        def _on_scroll_x(event):
+            canvas.xview_scroll(-1 if event.num == 4 else 1, "units")
+
         canvas.bind("<Enter>", lambda e: (
-            canvas.bind_all("<Button-4>", _on_scroll),
-            canvas.bind_all("<Button-5>", _on_scroll)
+            canvas.bind_all("<Button-4>", _on_scroll_y),
+            canvas.bind_all("<Button-5>", _on_scroll_y),
+            canvas.bind_all("<Shift-Button-4>", _on_scroll_x),
+            canvas.bind_all("<Shift-Button-5>", _on_scroll_x),
         ))
         canvas.bind("<Leave>", lambda e: (
             canvas.unbind_all("<Button-4>"),
-            canvas.unbind_all("<Button-5>")
+            canvas.unbind_all("<Button-5>"),
+            canvas.unbind_all("<Shift-Button-4>"),
+            canvas.unbind_all("<Shift-Button-5>"),
         ))
 
+        # Layout: canvas fills centre, scrollbars on edges
+        scrollbar_y.pack(side="right", fill="y")
+        scrollbar_x.pack(side="bottom", fill="x")
         canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
 
         # Create checkboxes by category
         row = 0
