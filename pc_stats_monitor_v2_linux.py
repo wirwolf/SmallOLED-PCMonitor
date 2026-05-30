@@ -959,8 +959,8 @@ class MetricSelectorGUI:
     def __init__(self, root, existing_config=None):
         self.root = root
         self.root.title("PC Monitor v2.0 - Linux Configuration")
-        self.root.geometry("1200x850")
-        self.root.resizable(False, False)
+        self.root.geometry("1310x850")
+        self.root.resizable(True, True)
 
         self.selected_metrics = []
         self.checkboxes = []
@@ -1111,8 +1111,26 @@ class MetricSelectorGUI:
             lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
         )
 
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas_window = canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
         canvas.configure(yscrollcommand=scrollbar.set)
+
+        # Stretch scrollable_frame to fill canvas width
+        canvas.bind("<Configure>",
+                    lambda e: canvas.itemconfig(canvas_window, width=e.width))
+
+        # Linux scroll: Button-4 = wheel up, Button-5 = wheel down
+        # Use Enter/Leave to activate bind_all only while mouse is over the canvas area
+        def _on_scroll(event):
+            canvas.yview_scroll(-1 if event.num == 4 else 1, "units")
+
+        canvas.bind("<Enter>", lambda e: (
+            canvas.bind_all("<Button-4>", _on_scroll),
+            canvas.bind_all("<Button-5>", _on_scroll)
+        ))
+        canvas.bind("<Leave>", lambda e: (
+            canvas.unbind_all("<Button-4>"),
+            canvas.unbind_all("<Button-5>")
+        ))
 
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
