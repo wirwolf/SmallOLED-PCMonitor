@@ -3,6 +3,9 @@ PC Stats Monitor v2.0 - Linux Edition
 Dynamic Sensor Selection with GUI Configuration
 Uses psutil for hardware sensor discovery
 """
+import tkinter as tk
+from tkinter import ttk
+from tkinter import messagebox
 
 import psutil
 import socket
